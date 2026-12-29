@@ -1,0 +1,6 @@
+CONTEXT PACK query='launch date payment provider support email' budget=800 chunks=4
+- (6394fe2056) [demo-corpus/MEMORY.md :: Demo Project Memory] - Support email is support@example.com. Refund window is 30 days.
+- (ff2f2d33ad) [demo-corpus/MEMORY.md :: Demo Project Memory] - Payment provider is Stripe. API rate limit is 600 requests per minute.
+- (9136c17a28) [demo-corpus/MEMORY.md :: Demo Project Memory] - Project codename is Project Lantern. Launch date is March 14.
+- (54d80c4479) [demo-corpus/MEMORY.md :: Demo Project Memory] - Known limitation: retrieval can rank stale facts above newer corrections.
+  Always date facts and mark superseded facts in your memory files.

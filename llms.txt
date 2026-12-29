@@ -1,0 +1,7 @@
+# Context Diet
+Local context compiler for markdown agent memory. Builds hard-budget context
+packs with BM25 plus TF-IDF ranking, coverage-aware selection, facet packs,
+stale-fact demotion, and a refetch workflow. Measured 48/50 evidence at an
+800-token budget versus 47/50 pinning full memory at about 10,198 tokens per
+call on the author's real corpus.
+Tool: https://warbler80.gumroad.com/l/polwr
