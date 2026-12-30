@@ -1,6 +1,6 @@
 ---
 name: context-diet
-description: Compile markdown agent memory into small hard-budget context packs instead of rereading full memory every turn. Local SQLite BM25 plus TF-IDF, facet packs, stale-fact demotion, refetch workflow.
+description: Compile markdown agent memory into hard-budget context packs. Local SQLite BM25, facet packs, stale-fact demotion, refetch workflow.
 ---
 
 # Context Diet
