@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How much is your agent rereading? — Context Diet estimator</title>
+<meta name="description" content="Estimate how many tokens your AI agent rereads from memory every day, and compare it with a hard-budget context pack. Runs locally, no tracking.">
+<style>
+  :root { color-scheme: light dark; --bg:#f7f5f0; --card:#ffffff; --ink:#1c1a17; --muted:#5c564c; --accent:#b3541e; --line:#e3ddd2; --good:#1e7a3c; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16140f; --card:#221f19; --ink:#f0eadd; --muted:#b3aa99; --accent:#e08a4c; --line:#3a352b; --good:#5fc47e; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); line-height:1.55; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 56px; }
+  h1 { font-size: 2rem; line-height:1.15; margin: 0 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; margin-bottom:20px; }
+  label { display:block; font-weight:600; margin: 16px 0 6px; }
+  label:first-child { margin-top:0; }
+  .hint { font-weight:400; color:var(--muted); font-size:.9rem; }
+  input[type=number] { width:100%; padding:11px 12px; font-size:1.05rem; border:1px solid var(--line); border-radius:9px; background:var(--bg); color:var(--ink); }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:560px){ .row{grid-template-columns:1fr;} }
+  .big { font-size:2.1rem; font-weight:800; line-height:1.1; margin:4px 0; }
+  .accent { color:var(--accent); }
+  .good { color:var(--good); }
+  table { width:100%; border-collapse:collapse; margin-top:10px; }
+  th, td { text-align:left; padding:9px 6px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; font-size:.9rem; }
+  td.num, th.num { text-align:right; font-variant-numeric: tabular-nums; }
+  .note { color:var(--muted); font-size:.93rem; }
+  a { color:var(--accent); }
+  .cta { display:inline-block; margin:8px 10px 0 0; padding:11px 18px; border-radius:9px; background:var(--accent); color:#fff; text-decoration:none; font-weight:700; }
+  .cta.secondary { background:transparent; color:var(--accent); border:1.5px solid var(--accent); }
+  footer { color:var(--muted); font-size:.9rem; margin-top:28px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>How much is your agent rereading?</h1>
+  <p class="sub">If your agent pins its whole memory file every turn, and every subagent inherits it, you pay that reading tax over and over. Put your numbers in. This page runs entirely on your device: no tracking, no uploads, works offline.</p>
+
+  <section class="card" aria-label="Your numbers">
+    <label for="memTokens">Memory your agent rereads each call <span class="hint">(tokens)</span></label>
+    <input type="number" id="memTokens" min="0" step="100" value="10198">
+    <label for="memKB">…or memory file size <span class="hint">(KB, rough conversion at about 4 characters per token)</span></label>
+    <input type="number" id="memKB" min="0" step="1" value="40">
+    <div class="row">
+      <div>
+        <label for="turns">Turns per day</label>
+        <input type="number" id="turns" min="0" step="1" value="50">
+      </div>
+      <div>
+        <label for="subs">Subagents spawned per task</label>
+        <input type="number" id="subs" min="0" step="1" value="5">
+      </div>
+    </div>
+    <label for="pack">Context pack budget <span class="hint">(tokens per call, hard cap)</span></label>
+    <input type="number" id="pack" min="0" step="100" value="800">
+    <p class="note">Defaults are the measured Context Diet setup: full memory pinned at about 10,198 tokens a call, five subagents inheriting it, compared with an 800-token compiled pack. The model below treats each turn as one task that spawns that many subagents, each rereading memory once.</p>
+  </section>
+
+  <section class="card" aria-label="Estimate">
+    <div class="note">Estimated tokens reread from memory, per day</div>
+    <div class="big accent" id="rereadDay">–</div>
+    <div class="note" id="callsLine">–</div>
+    <table>
+      <thead><tr><th></th><th class="num">Full memory pinned</th><th class="num">Hard-budget pack</th></tr></thead>
+      <tbody>
+        <tr><td>Tokens per call</td><td class="num" id="perCallFull">–</td><td class="num" id="perCallPack">–</td></tr>
+        <tr><td>Tokens per day</td><td class="num" id="perDayFull">–</td><td class="num" id="perDayPack">–</td></tr>
+        <tr><td>Tokens per 30 days</td><td class="num" id="perMonthFull">–</td><td class="num" id="perMonthPack">–</td></tr>
+      </tbody>
+    </table>
+    <p style="margin:16px 0 0">That is <strong class="good" id="savedDay">–</strong> fewer source tokens a day, about <strong class="good" id="savedPct">–</strong> less rereading.</p>
+  </section>
+
+  <section class="card" aria-label="Measured numbers">
+    <h2 style="margin-top:0">Measured, not claimed</h2>
+    <p>On the author's real agent memory, 483 files: a 50-question evidence benchmark scored <strong>48/50 with an 800-token pack</strong> versus <strong>47/50 pinning full memory</strong> at about 10,198 tokens a call. In a fresh-worker brief, full memory scored 10/10 and one pack scored 8/10 at about a fifth of the tokens, with no invented answers and the misses flagged UNKNOWN for a targeted refetch.</p>
+    <p class="note">Honest caveats: prompt caching shrinks the saving when your pinned prefix stays stable. Retrieval can rank stale facts high, so date your facts and mark superseded ones. Broad multi-topic tasks need facet packs plus the refetch loop, not one pack. This estimator counts raw source tokens reread; your bill depends on your provider, caching, and pricing.</p>
+    <a class="cta secondary" href="https://github.com/knowgood0/context-diet">Demo, benchmark, sample pack</a>
+    <a class="cta" href="https://warbler80.gumroad.com/l/polwr">Get Context Diet, $4.99 early access</a>
+    <p class="note">Disclosure: I built Context Diet and sell the packaged tool. The demo and benchmark are public so you can check the numbers before paying anything.</p>
+  </section>
+
+  <footer>Context Diet: a local context compiler for markdown agent memory. Python standard library only, no API key, no cloud, no embeddings bill.</footer>
+</main>
+<script>
+(function () {
+  var memTokens = document.getElementById('memTokens');
+  var memKB = document.getElementById('memKB');
+  var turns = document.getElementById('turns');
+  var subs = document.getElementById('subs');
+  var pack = document.getElementById('pack');
+  function num(el) { var v = parseFloat(el.value); return isFinite(v) && v > 0 ? v : 0; }
+  function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
+  function update() {
+    var mem = num(memTokens), t = num(turns), s = num(subs), p = num(pack);
+    var calls = t * (1 + s);
+    var fullDay = mem * calls, packDay = p * calls;
+    var saved = Math.max(0, fullDay - packDay);
+    var pct = fullDay > 0 ? (saved / fullDay) * 100 : 0;
+    document.getElementById('rereadDay').textContent = fmt(fullDay) + ' tokens/day';
+    document.getElementById('callsLine').textContent = fmt(calls) + ' memory-reading calls a day (' + fmt(t) + ' turns, each spawning ' + fmt(s) + ' subagents, plus the main agent).';
+    document.getElementById('perCallFull').textContent = fmt(mem);
+    document.getElementById('perCallPack').textContent = fmt(p);
+    document.getElementById('perDayFull').textContent = fmt(fullDay);
+    document.getElementById('perDayPack').textContent = fmt(packDay);
+    document.getElementById('perMonthFull').textContent = fmt(fullDay * 30);
+    document.getElementById('perMonthPack').textContent = fmt(packDay * 30);
+    document.getElementById('savedDay').textContent = fmt(saved) + ' tokens';
+    document.getElementById('savedPct').textContent = pct.toFixed(1) + '%';
+  }
+  memTokens.addEventListener('input', function () { memKB.value = Math.round(num(memTokens) * 4 / 1024); update(); });
+  memKB.addEventListener('input', function () { memTokens.value = Math.round(num(memKB) * 1024 / 4); update(); });
+  [turns, subs, pack].forEach(function (el) { el.addEventListener('input', update); });
+  update();
+})();
+</script>
+</body>
+</html>

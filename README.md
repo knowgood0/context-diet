@@ -29,6 +29,13 @@ ones. Broad multi-topic tasks need facet packs plus refetch, not one pack.
 Full method and numbers: BENCHMARK.md. Demo corpus and a real sample pack
 output are in this repo.
 
+## Free estimator
+
+`estimator.html` in this repo is a free, self-contained page that estimates
+how many tokens your agent rereads from memory each day versus a hard-budget
+pack. Download it and open it in a browser: it runs entirely on your device,
+with no tracking and no uploads. Defaults are the measured setup above.
+
 ## Get the tool
 
 Early access, $4.99: https://warbler80.gumroad.com/l/polwr
